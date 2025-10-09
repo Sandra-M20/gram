@@ -11,6 +11,7 @@
     "axios": "^1.7.2",
     "framer-motion": "^11.0.3",
     "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0",
     "lottie-react": "^2.4.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

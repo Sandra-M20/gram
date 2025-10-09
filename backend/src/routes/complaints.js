@@ -6,15 +6,15 @@ const router = Router();
 
 // Create complaint (citizen)
 router.post('/', auth, requireRole('citizen'), async (req, res) => {
-  const complaint = await Complaint.create({ ...req.body, citizen: req.user.id });
+  const complaint = await Complaint.create({ ...req.body, citizen: req.user._id });
   res.status(201).json(complaint);
 });
 
 // List complaints
 router.get('/', auth, async (req, res) => {
   let filter = {};
-  if (req.user.role === 'citizen') filter = { citizen: req.user.id };
-  if (req.user.role === 'officer') filter = { $or: [{ assignedTo: req.user.id }, { status: 'open' }] };
+  if (req.user.role === 'citizen') filter = { citizen: req.user._id };
+  if (req.user.role === 'officer') filter = { $or: [{ assignedTo: req.user._id }, { status: 'open' }] };
   const complaints = await Complaint.find(filter)
     .populate('citizen', 'name phone')
     .populate('assignedTo', 'name')

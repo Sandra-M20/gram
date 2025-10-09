@@ -4,7 +4,6 @@ import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
-import Coco from './components/Coco';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Home from './pages/Home';
@@ -16,6 +15,8 @@ import ComplaintForm from './pages/ComplaintForm';
 import BuildingPermit from './pages/BuildingPermit';
 import WasteManagement from './pages/WasteManagement';
 import WeatherAlerts from './pages/WeatherAlerts';
+import CalamityReport from './pages/CalamityReport';
+import CertificateRequest from './pages/CertificateRequest';
 import AdminUsers from './pages/AdminUsers';
 import AdminAnalytics from './pages/AdminAnalytics';
 import OfficerComplaints from './pages/OfficerComplaints';
@@ -23,13 +24,22 @@ import OfficerPermits from './pages/OfficerPermits';
 import OfficerWaste from './pages/OfficerWaste';
 import EmployerJobs from './pages/EmployerJobs';
 import EmployerApplications from './pages/EmployerApplications';
+import Coco from './components/Coco';
+import { useEffect } from 'react';
 
 function App() {
+  useEffect(() => {
+    // Register service worker for PWA (optional)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  }, []);
+
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Navbar />
-        <Routes>
+        <div style={{ minHeight: '100vh' }}>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
 
@@ -79,6 +89,22 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['citizen']}>
                 <WeatherAlerts />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/calamity"
+            element={
+              <ProtectedRoute allowedRoles={['citizen']}>
+                <CalamityReport />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/certificates"
+            element={
+              <ProtectedRoute allowedRoles={['citizen']}>
+                <CertificateRequest />
               </ProtectedRoute>
             }
           />
@@ -170,9 +196,10 @@ function App() {
           />
 
           <Route path="/" element={<Navigate to="/login" replace />} />
-        </Routes>
-        <ToastContainer position="top-right" autoClose={3000} />
-        <Coco />
+          </Routes>
+          <ToastContainer position="top-right" autoClose={3000} />
+          <Coco />
+        </div>
       </BrowserRouter>
     </AuthProvider>
   );

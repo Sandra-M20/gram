@@ -19,15 +19,15 @@ const OfficerDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const [complaintsRes, permitsRes] = await Promise.all([
-        api.get('/complaints'),
-        api.get('/building-permits')
+        api.get('/complaints').catch(() => ({ data: [] })),
+        api.get('/building-permits').catch(() => ({ data: [] }))
       ]);
 
-      const complaints = complaintsRes.data;
-      const permits = permitsRes.data;
+      const complaints = Array.isArray(complaintsRes.data) ? complaintsRes.data : [];
+      const permits = Array.isArray(permitsRes.data) ? permitsRes.data : [];
 
       setStats({
-        openComplaints: complaints.filter(c => c.status === 'open').length,
+        openComplaints: complaints.filter(c => c.status === 'open' || c.status === 'pending').length,
         pendingPermits: permits.filter(p => p.status === 'submitted' || p.status === 'under_review').length,
         scheduledPickups: 12 // Mock data
       });

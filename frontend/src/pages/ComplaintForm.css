@@ -1,0 +1,189 @@
+/* Complaint Form Styles */
+
+/* Location Search */
+.location-search {
+  margin-bottom: 1rem;
+}
+
+.search-input-group {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.search-input-group .form-input {
+  width: 100%;
+  padding-right: 3rem;
+  margin-bottom: 0;
+}
+
+.search-spinner {
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.search-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+  font-style: italic;
+}
+
+.search-results {
+  background: var(--bg-white);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  max-height: 300px;
+  overflow-y: auto;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 1rem;
+}
+
+.search-result-item {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transition: var(--transition);
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.search-result-item:hover {
+  background: var(--bg-light);
+  color: var(--primary-blue);
+}
+
+.result-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.result-text {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.photo-upload-section {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  background: var(--bg-light);
+  margin-top: 0.5rem;
+}
+
+.photo-buttons {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.photo-buttons .btn {
+  flex: 1;
+  min-width: 200px;
+}
+
+.location-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--bg-white);
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+  color: var(--primary-blue);
+  font-weight: 500;
+}
+
+.photo-preview {
+  position: relative;
+  margin-top: 1rem;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-white);
+  padding: 1rem;
+}
+
+.photo-preview img {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.photo-preview .btn {
+  width: 100%;
+}
+
+.location-info {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--bg-white);
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--success);
+}
+
+.location-info .badge {
+  font-size: 0.9rem;
+}
+
+.map-container {
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.map-hint {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+  font-style: italic;
+}
+
+/* Leaflet Map Styles */
+.leaflet-container {
+  font-family: inherit;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: var(--radius-sm);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .photo-buttons {
+    flex-direction: column;
+  }
+
+  .photo-buttons .btn {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .map-container {
+    height: 300px !important;
+  }
+}
+
+/* Animation for location status */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.location-status {
+  animation: pulse 2s ease-in-out infinite;
+}

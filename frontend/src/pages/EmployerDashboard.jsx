@@ -19,17 +19,20 @@ const EmployerDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const { data } = await api.get('/jobs');
-      const myJobs = data; // In production, filter by employer ID
+      const myJobs = Array.isArray(data) ? data : [];
       
       setStats({
         totalJobs: myJobs.length,
-        activeJobs: myJobs.length,
-        totalApplications: 0 // Would fetch from applications endpoint
+        activeJobs: myJobs.filter(j => j.status === 'active').length,
+        totalApplications: 0
       });
 
       setRecentJobs(myJobs.slice(0, 5));
     } catch (error) {
-      toast.error('Failed to load dashboard data');
+      console.error('Dashboard error:', error);
+      toast.error('Failed to load dashboard data: ' + (error.response?.data?.message || error.message));
+      setStats({ totalJobs: 0, activeJobs: 0, totalApplications: 0 });
+      setRecentJobs([]);
     } finally {
       setLoading(false);
     }

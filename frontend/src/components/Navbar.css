@@ -27,8 +27,15 @@
   white-space: nowrap;
 }
 
-.brand-icon {
-  font-size: 1.75rem;
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  transition: var(--transition);
+}
+
+.navbar-brand:hover .brand-logo {
+  transform: scale(1.1) rotate(5deg);
 }
 
 .brand-text {
@@ -75,7 +82,7 @@
 .navbar-user {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .user-name {
@@ -86,11 +93,81 @@
 
 .user-role {
   font-size: 0.75rem;
+  padding: 0.4rem 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 20px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  transition: all 0.3s ease;
+  animation: pulse-badge 2s ease-in-out infinite;
+}
+
+.user-role:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.5);
+}
+
+@keyframes pulse-badge {
+  0%, 100% {
+    box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+  }
+  50% {
+    box-shadow: 0 2px 12px rgba(102, 126, 234, 0.6);
+  }
+}
+
+.navbar-user .btn {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+  border: none;
+  padding: 0.5rem 1.5rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 15px rgba(238, 90, 111, 0.4);
+  transition: all 0.3s ease;
+}
+
+.navbar-user .btn::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+
+.navbar-user .btn:hover::before {
+  width: 300px;
+  height: 300px;
+}
+
+.navbar-user .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(238, 90, 111, 0.6);
+  background: linear-gradient(135deg, #ee5a6f 0%, #ff6b6b 100%);
+}
+
+.navbar-user .btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(238, 90, 111, 0.4);
 }
 
 @media (min-width: 768px) {
   .user-name {
     display: block;
+    background: linear-gradient(135deg, var(--primary-blue) 0%, var(--primary-blue-dark) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 }
 

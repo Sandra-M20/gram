@@ -18,7 +18,7 @@ router.get('/', async (req, res) => {
 
 // POST /api/jobs (employer or officer or admin)
 router.post('/', auth, requireRole('employer', 'officer', 'admin'), async (req, res) => {
-  const job = await Job.create({ ...req.body, employer: req.user.id });
+  const job = await Job.create({ ...req.body, employer: req.user._id });
   res.status(201).json(job);
 });
 
@@ -43,9 +43,9 @@ router.delete('/:id', auth, requireRole('employer', 'officer', 'admin'), async (
 
 // POST /api/jobs/:id/apply (citizen)
 router.post('/:id/apply', auth, requireRole('citizen'), async (req, res) => {
-  const existing = await Application.findOne({ job: req.params.id, seeker: req.user.id });
+  const existing = await Application.findOne({ job: req.params.id, seeker: req.user._id });
   if (existing) return res.status(400).json({ message: 'Already applied' });
-  const app = await Application.create({ job: req.params.id, seeker: req.user.id, ...req.body });
+  const app = await Application.create({ job: req.params.id, seeker: req.user._id, ...req.body });
   res.status(201).json(app);
 });
 

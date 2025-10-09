@@ -6,42 +6,42 @@ const Home = () => {
     {
       title: 'Job Portal',
       description: 'Find local employment opportunities in your panchayat',
-      icon: '💼',
+      icon: 'https://cdn-icons-png.flaticon.com/128/3281/3281289.png',
       link: '/jobs',
       color: '#0b5ed7'
     },
     {
       title: 'File Complaint',
       description: 'Report issues related to roads, waste, water, and more',
-      icon: '📝',
+      icon: 'https://cdn-icons-png.flaticon.com/128/2991/2991235.png',
       link: '/complaints',
       color: '#dc3545'
     },
     {
       title: 'Building Permit',
       description: 'Apply for building permits and track application status',
-      icon: '🏗️',
+      icon: 'https://cdn-icons-png.flaticon.com/128/3079/3079652.png',
       link: '/building-permit',
       color: '#198754'
     },
     {
       title: 'Waste Management',
       description: 'Schedule waste pickups and view bin locations',
-      icon: '♻️',
+      icon: 'https://cdn-icons-png.flaticon.com/128/3524/3524388.png',
       link: '/waste',
       color: '#20c997'
     },
     {
       title: 'Weather Alerts',
       description: 'Get real-time weather updates and disaster alerts',
-      icon: '🌦️',
+      icon: 'https://cdn-icons-png.flaticon.com/128/1146/1146869.png',
       link: '/weather',
       color: '#fd7e14'
     },
     {
       title: 'Panchayat Info',
       description: 'View ward details, contact information, and office hours',
-      icon: '📍',
+      icon: 'https://cdn-icons-png.flaticon.com/128/684/684908.png',
       link: '#',
       color: '#6f42c1'
     }
@@ -64,7 +64,9 @@ const Home = () => {
             className="service-card"
             style={{ '--card-color': service.color }}
           >
-            <div className="service-icon">{service.icon}</div>
+            <div className="service-icon">
+              <img src={service.icon} alt={service.title} />
+            </div>
             <h3 className="service-title">{service.title}</h3>
             <p className="service-description">{service.description}</p>
             <div className="service-arrow">→</div>
@@ -74,7 +76,10 @@ const Home = () => {
 
       <div className="info-section">
         <div className="info-card">
-          <h3>📞 Emergency Contacts</h3>
+          <h3>
+            <img src="https://cdn-icons-png.flaticon.com/128/455/455705.png" alt="phone" className="info-icon" />
+            Emergency Contacts
+          </h3>
           <div className="contact-list">
             <div className="contact-item">
               <strong>Panchayat Office:</strong> 0471-2345678
@@ -92,7 +97,10 @@ const Home = () => {
         </div>
 
         <div className="info-card">
-          <h3>🕐 Office Hours</h3>
+          <h3>
+            <img src="https://cdn-icons-png.flaticon.com/128/2838/2838779.png" alt="clock" className="info-icon" />
+            Office Hours
+          </h3>
           <div className="office-hours">
             <div><strong>Monday - Friday:</strong> 9:00 AM - 5:00 PM</div>
             <div><strong>Saturday:</strong> 9:00 AM - 1:00 PM</div>

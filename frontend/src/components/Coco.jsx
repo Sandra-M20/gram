@@ -43,8 +43,8 @@ const Coco = () => {
         { text: 'Contact support', icon: '📞' },
       ],
       complaint: {
-        text: "To file a complaint:\n\n1. Go to 'Complaints' page\n2. Click '+ New Complaint'\n3. Select category (road, waste, water, etc.)\n4. Describe your issue\n5. Submit!\n\nYou can track the status anytime. Need help with anything else?",
-        suggestions: ['Building permit', 'Job portal', 'Waste management']
+        text: "To file a complaint:\n\n1. Go to 'Complaints' page\n2. Click '+ New Complaint'\n3. Select category (road, waste, water, etc.)\n4. Describe your issue\n5. Add photo (optional) - Use camera for auto-location!\n6. Mark location on map\n7. Submit!\n\nYou can track the status anytime. Need help with anything else?",
+        suggestions: ['How to add photo', 'Track complaint', 'Contact officer']
       },
       permit: {
         text: "To apply for a building permit:\n\n1. Navigate to 'Building Permit' page\n2. Click '+ New Application'\n3. Enter property address and ward\n4. Upload building plan (optional)\n5. Submit application\n\nOfficers will review and update the status. Anything else?",
@@ -74,6 +74,14 @@ const Coco = () => {
         text: "You can export data from most pages:\n\n1. Look for 'Export CSV' button\n2. Click to download\n3. File will save with date stamp\n\nAvailable on jobs, complaints, and user lists! What else?",
         suggestions: ['Export jobs', 'Export complaints', 'Print page']
       },
+      photo: {
+        text: "To add a photo to your complaint:\n\n📸 Take Photo (Auto-location):\n• Click 'Take Photo' button\n• Allow camera access\n• Snap the issue\n• Location will be tagged automatically!\n\n🖼️ Upload from Gallery:\n• Click 'Upload from Gallery'\n• Select photo\n• Manually mark location on map\n\nPhotos help officers understand the issue better!",
+        suggestions: ['File complaint', 'Map location', 'Contact support']
+      },
+      track: {
+        text: "Track your complaint status:\n\n1. Go to 'Complaints' page\n2. View all your submitted complaints\n3. Check status badge:\n   • 🔴 Open - Just submitted\n   • 🟡 In Progress - Being worked on\n   • 🟢 Resolved - Issue fixed\n   • ⚫ Rejected - Not valid\n\nYou'll see updates in real-time!",
+        suggestions: ['File new complaint', 'Contact officer', 'View all complaints']
+      },
       default: {
         text: "I'm here to help! I can assist you with:\n\n• Filing complaints\n• Building permits\n• Job applications\n• Waste management\n• Weather alerts\n• Contact information\n\nWhat would you like to know more about?",
         suggestions: ['File complaint', 'Find jobs', 'Contact support']
@@ -92,8 +100,8 @@ const Coco = () => {
         { text: 'പിന്തുണ ബന്ധപ്പെടുക', icon: '📞' },
       ],
       complaint: {
-        text: "പരാതി സമർപ്പിക്കാൻ:\n\n1. 'പരാതികൾ' പേജിലേക്ക് പോകുക\n2. '+ പുതിയ പരാതി' ക്ലിക്ക് ചെയ്യുക\n3. വിഭാഗം തിരഞ്ഞെടുക്കുക (റോഡ്, മാലിന്യം, വെള്ളം, മുതലായവ)\n4. നിങ്ങളുടെ പ്രശ്നം വിവരിക്കുക\n5. സമർപ്പിക്കുക!\n\nനിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും സ്റ്റാറ്റസ് ട്രാക്ക് ചെയ്യാം. മറ്റെന്തെങ്കിലും സഹായം വേണോ?",
-        suggestions: ['കെട്ടിട അനുമതി', 'ജോലി പോർട്ടൽ', 'മാലിന്യ നിർവഹണം']
+        text: "പരാതി സമർപ്പിക്കാൻ:\n\n1. 'പരാതികൾ' പേജിലേക്ക് പോകുക\n2. '+ പുതിയ പരാതി' ക്ലിക്ക് ചെയ്യുക\n3. വിഭാഗം തിരഞ്ഞെടുക്കുക (റോഡ്, മാലിന്യം, വെള്ളം, മുതലായവ)\n4. നിങ്ങളുടെ പ്രശ്നം വിവരിക്കുക\n5. ഫോട്ടോ ചേർക്കുക (ഓപ്ഷണൽ) - ഓട്ടോ-ലൊക്കേഷനായി ക്യാമറ ഉപയോഗിക്കുക!\n6. മാപ്പിൽ സ്ഥാനം അടയാളപ്പെടുത്തുക\n7. സമർപ്പിക്കുക!\n\nനിങ്ങൾക്ക് എപ്പോൾ വേണമെങ്കിലും സ്റ്റാറ്റസ് ട്രാക്ക് ചെയ്യാം. മറ്റെന്തെങ്കിലും സഹായം വേണോ?",
+        suggestions: ['ഫോട്ടോ എങ്ങനെ ചേർക്കാം', 'പരാതി ട്രാക്ക് ചെയ്യുക', 'ഉദ്യോഗസ്ഥനെ ബന്ധപ്പെടുക']
       },
       permit: {
         text: "കെട്ടിട അനുമതിക്ക് അപേക്ഷിക്കാൻ:\n\n1. 'കെട്ടിട അനുമതി' പേജിലേക്ക് പോകുക\n2. '+ പുതിയ അപേക്ഷ' ക്ലിക്ക് ചെയ്യുക\n3. വസ്തു വിലാസവും വാർഡും നൽകുക\n4. കെട്ടിട പ്ലാൻ അപ്‌ലോഡ് ചെയ്യുക (ഓപ്ഷണൽ)\n5. അപേക്ഷ സമർപ്പിക്കുക\n\nഉദ്യോഗസ്ഥർ അവലോകനം ചെയ്ത് സ്റ്റാറ്റസ് അപ്ഡേറ്റ് ചെയ്യും. മറ്റെന്തെങ്കിലും?",
@@ -123,6 +131,14 @@ const Coco = () => {
         text: "മിക്ക പേജുകളിൽ നിന്നും ഡാറ്റ എക്സ്പോർട്ട് ചെയ്യാം:\n\n1. 'CSV എക്സ്പോർട്ട് ചെയ്യുക' ബട്ടൺ തിരയുക\n2. ഡൗൺലോഡ് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക\n3. തീയതി സ്റ്റാമ്പോടെ ഫയൽ സേവ് ചെയ്യും\n\nജോലികൾ, പരാതികൾ, ഉപയോക്തൃ ലിസ്റ്റുകൾ എന്നിവയിൽ ലഭ്യമാണ്! മറ്റെന്തെങ്കിലും?",
         suggestions: ['ജോലികൾ എക്സ്പോർട്ട് ചെയ്യുക', 'പരാതികൾ എക്സ്പോർട്ട് ചെയ്യുക', 'പേജ് പ്രിന്റ് ചെയ്യുക']
       },
+      photo: {
+        text: "നിങ്ങളുടെ പരാതിയിലേക്ക് ഫോട്ടോ ചേർക്കാൻ:\n\n📸 ഫോട്ടോ എടുക്കുക (ഓട്ടോ-ലൊക്കേഷൻ):\n• 'ഫോട്ടോ എടുക്കുക' ബട്ടൺ ക്ലിക്ക് ചെയ്യുക\n• ക്യാമറ ആക്സസ് അനുവദിക്കുക\n• പ്രശ്നത്തിന്റെ ഫോട്ടോ എടുക്കുക\n• സ്ഥാനം സ്വയമേവ ടാഗ് ചെയ്യപ്പെടും!\n\n🖼️ ഗാലറിയിൽ നിന്ന് അപ്‌ലോഡ് ചെയ്യുക:\n• 'ഗാലറിയിൽ നിന്ന് അപ്‌ലോഡ് ചെയ്യുക' ക്ലിക്ക് ചെയ്യുക\n• ഫോട്ടോ തിരഞ്ഞെടുക്കുക\n• മാപ്പിൽ സ്ഥാനം അടയാളപ്പെടുത്തുക\n\nഫോട്ടോകൾ ഉദ്യോഗസ്ഥരെ പ്രശ്നം നന്നായി മനസ്സിലാക്കാൻ സഹായിക്കും!",
+        suggestions: ['പരാതി സമർപ്പിക്കുക', 'മാപ്പ് സ്ഥാനം', 'പിന്തുണ ബന്ധപ്പെടുക']
+      },
+      track: {
+        text: "നിങ്ങളുടെ പരാതി സ്റ്റാറ്റസ് ട്രാക്ക് ചെയ്യുക:\n\n1. 'പരാതികൾ' പേജിലേക്ക് പോകുക\n2. നിങ്ങളുടെ സമർപ്പിച്ച പരാതികൾ കാണുക\n3. സ്റ്റാറ്റസ് ബാഡ്ജ് പരിശോധിക്കുക:\n   • 🔴 തുറന്നത് - ഇപ്പോൾ സമർപ്പിച്ചു\n   • 🟡 പുരോഗതിയിൽ - പ്രവർത്തിക്കുന്നു\n   • 🟢 പരിഹരിച്ചു - പ്രശ്നം പരിഹരിച്ചു\n   • ⚫ നിരസിച്ചു - സാധുവല്ല\n\nനിങ്ങൾക്ക് തത്സമയം അപ്ഡേറ്റുകൾ കാണാം!",
+        suggestions: ['പുതിയ പരാതി സമർപ്പിക്കുക', 'ഉദ്യോഗസ്ഥനെ ബന്ധപ്പെടുക', 'എല്ലാ പരാതികളും കാണുക']
+      },
       default: {
         text: "ഞാൻ സഹായിക്കാൻ ഇവിടെയുണ്ട്! എനിക്ക് നിങ്ങളെ സഹായിക്കാൻ കഴിയും:\n\n• പരാതികൾ സമർപ്പിക്കൽ\n• കെട്ടിട അനുമതികൾ\n• ജോലി അപേക്ഷകൾ\n• മാലിന്യ നിർവഹണം\n• കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ\n• കോൺടാക്റ്റ് വിവരങ്ങൾ\n\nഏതിനെക്കുറിച്ച് കൂടുതൽ അറിയാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്നു?",
         suggestions: ['പരാതി സമർപ്പിക്കുക', 'ജോലി കണ്ടെത്തുക', 'പിന്തുണ ബന്ധപ്പെടുക']
@@ -144,6 +160,18 @@ const Coco = () => {
   const getCocoResponse = (userMessage) => {
     const message = userMessage.toLowerCase();
     const t = translations[language];
+
+    // Photo upload help
+    if (message.includes('photo') || message.includes('picture') || message.includes('image') || message.includes('camera') ||
+        message.includes('ഫോട്ടോ') || message.includes('ചിത്രം') || message.includes('ക്യാമറ')) {
+      return t.photo;
+    }
+
+    // Track complaint status
+    if (message.includes('track') || message.includes('status') || message.includes('check') ||
+        message.includes('ട്രാക്ക്') || message.includes('സ്റ്റാറ്റസ്') || message.includes('പരിശോധിക്കുക')) {
+      return t.track;
+    }
 
     // Complaint related (English & Malayalam keywords)
     if (message.includes('complaint') || message.includes('issue') || message.includes('problem') ||

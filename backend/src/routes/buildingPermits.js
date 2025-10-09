@@ -6,13 +6,13 @@ const router = Router();
 
 // Citizen submits permit
 router.post('/', auth, requireRole('citizen'), async (req, res) => {
-  const permit = await BuildingPermit.create({ ...req.body, applicant: req.user.id });
+  const permit = await BuildingPermit.create({ ...req.body, applicant: req.user._id });
   res.status(201).json(permit);
 });
 
 // List permits - citizen sees own, officer/admin sees all
 router.get('/', auth, async (req, res) => {
-  const filter = ['officer', 'admin'].includes(req.user.role) ? {} : { applicant: req.user.id };
+  const filter = ['officer', 'admin'].includes(req.user.role) ? {} : { applicant: req.user._id };
   const permits = await BuildingPermit.find(filter).populate('applicant', 'name phone').sort({ createdAt: -1 });
   res.json(permits);
 });
