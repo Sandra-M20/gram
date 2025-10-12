@@ -46,7 +46,21 @@ const upload = multer({
  * @desc    Submit new permit application
  * @access  Public/Private
  */
-router.post('/', upload.array('documents', 10), async (req, res) => {
+router.post('/',
+  // Multer error-handling wrapper so file validation errors return 400 instead of 500
+  (req, res, next) => {
+    upload.array('documents', 10)(req, res, (err) => {
+      if (err) {
+        console.error('Permit upload error:', err);
+        const message = err.message?.includes('Only PDF and image files')
+          ? 'Only PDF and image files are allowed (max 5MB each)'
+          : err.message || 'Upload failed';
+        return res.status(400).json({ success: false, message });
+      }
+      next();
+    });
+  },
+  async (req, res) => {
   try {
     const {
       applicantName,

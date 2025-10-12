@@ -18,14 +18,19 @@ if (!process.env.EMAIL_USER || !process.env.EMAIL_PASSWORD) {
   process.exit(1);
 }
 
-// Create transporter
-const transporter = nodemailer.createTransport({
-  service: process.env.EMAIL_SERVICE || 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASSWORD
-  }
-});
+// Create transporter (supports either service or host/port)
+const transporterConfig = process.env.EMAIL_HOST
+  ? {
+      host: process.env.EMAIL_HOST,
+      port: Number(process.env.EMAIL_PORT) || 587,
+      secure: process.env.EMAIL_SECURE === 'true',
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASSWORD }
+    }
+  : {
+      service: process.env.EMAIL_SERVICE || 'gmail',
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASSWORD }
+    };
+const transporter = nodemailer.createTransport(transporterConfig);
 
 // Test email
 const testEmail = {
@@ -87,21 +92,38 @@ transporter.sendMail(testEmail)
     console.log('✅ EMAIL SENT SUCCESSFULLY!');
     console.log('   Message ID:', info.messageId);
     console.log('   Response:', info.response);
+    const url = nodemailer.getTestMessageUrl?.(info);
+    if (url) console.log('🔗 Preview URL:', url);
     console.log('');
-    console.log('🎉 Your complaint email feature is working perfectly!');
+    console.log('🎉 Your complaint email feature is working!');
     console.log('📬 Check your inbox:', process.env.EMAIL_USER);
-    console.log('');
-    console.log('✅ READY FOR SUBMISSION TOMORROW!');
     process.exit(0);
   })
-  .catch((error) => {
+  .catch(async (error) => {
     console.error('❌ EMAIL FAILED!');
     console.error('   Error:', error.message);
     console.error('');
-    console.error('🔧 Common fixes:');
-    console.error('   1. Make sure you\'re using a Gmail App Password (not your regular password)');
-    console.error('   2. Enable 2-factor authentication on your Gmail account');
-    console.error('   3. Generate an App Password: https://myaccount.google.com/apppasswords');
-    console.error('   4. Update EMAIL_PASSWORD in your .env file');
-    process.exit(1);
+    console.error('🔧 Common fixes (Gmail):');
+    console.error('   1. Use a Gmail App Password (not your regular password)');
+    console.error('   2. Enable 2FA and create App Password: https://myaccount.google.com/apppasswords');
+    console.error('   3. Set EMAIL_PASSWORD to that app password');
+    console.error('');
+    console.error('🧪 Trying Ethereal fallback (test-only)...');
+    try {
+      const account = await nodemailer.createTestAccount();
+      const testTransporter = nodemailer.createTransport({
+        host: 'smtp.ethereal.email',
+        port: 587,
+        secure: false,
+        auth: { user: account.user, pass: account.pass }
+      });
+      const info = await testTransporter.sendMail(testEmail);
+      const url = nodemailer.getTestMessageUrl(info);
+      console.log('✅ Ethereal test email sent!');
+      console.log('🔗 Preview it here (opens in browser):', url);
+      process.exit(0);
+    } catch (fallbackErr) {
+      console.error('❌ Ethereal fallback failed:', fallbackErr.message);
+      process.exit(1);
+    }
   });

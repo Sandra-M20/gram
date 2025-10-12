@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
 import twilio from 'twilio';
-
 const emailTransporter = nodemailer.createTransport({
   service: process.env.EMAIL_SERVICE || 'gmail',
   auth: {
@@ -9,9 +8,17 @@ const emailTransporter = nodemailer.createTransport({
   }
 });
 
+// Twilio client
 let twilioClient = null;
-if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
-  twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+try {
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+    twilioClient = twilio(
+      process.env.TWILIO_ACCOUNT_SID,
+      process.env.TWILIO_AUTH_TOKEN
+    );
+  }
+} catch (error) {
+  console.error('⚠️ Twilio setup error in jobNotificationService:', error.message);
 }
 
 /**

@@ -24,7 +24,8 @@ const EmployerJobs = () => {
   const fetchJobs = async () => {
     try {
       const { data } = await api.get('/jobs');
-      setJobs(data);
+      const payload = Array.isArray(data?.data) ? data.data : data;
+      setJobs(Array.isArray(payload) ? payload : []);
     } catch (error) {
       toast.error('Failed to load jobs');
     } finally {
@@ -42,7 +43,8 @@ const EmployerJobs = () => {
       };
 
       if (editingJob) {
-        await api.put(`/jobs/${editingJob._id}`, jobData);
+        // Backend exposes PATCH /api/jobs/:id (not PUT)
+        await api.patch(`/jobs/${editingJob._id}`, jobData);
         toast.success('Job updated successfully');
       } else {
         await api.post('/jobs', jobData);

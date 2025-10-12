@@ -21,9 +21,11 @@ const EmployerApplications = () => {
   const fetchJobs = async () => {
     try {
       const { data } = await api.get('/jobs');
-      setJobs(data);
-      if (data.length > 0) {
-        setSelectedJob(data[0]._id);
+      const payload = Array.isArray(data?.data) ? data.data : data;
+      const list = Array.isArray(payload) ? payload : [];
+      setJobs(list);
+      if (list.length > 0) {
+        setSelectedJob(list[0]._id);
       }
     } catch (error) {
       toast.error('Failed to load jobs');
@@ -35,7 +37,8 @@ const EmployerApplications = () => {
   const fetchApplications = async (jobId) => {
     try {
       const { data } = await api.get(`/jobs/${jobId}/applications`);
-      setApplications(data);
+      const payload = Array.isArray(data?.data) ? data.data : data;
+      setApplications(Array.isArray(payload) ? payload : []);
     } catch (error) {
       toast.error('Failed to load applications');
       setApplications([]);

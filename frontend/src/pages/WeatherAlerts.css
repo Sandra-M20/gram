@@ -1,0 +1,125 @@
+/* Weather Alerts page specific styles (readable CSS) */
+
+.weather-page {
+  /* Navy blue background */
+  background: linear-gradient(to bottom, #0a2540 0%, #001a33 100%);
+  /* Optional: improve contrast for default text */
+  color: #e5e7eb;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.location-controls {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+  position: relative;
+}
+
+.select-district {
+  max-width: 220px;
+}
+
+.input-ward {
+  max-width: 150px;
+}
+
+.live-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+}
+
+.live-card .stat {
+  background: rgba(255, 255, 255, 0.2);
+  padding: 1rem;
+  border-radius: 12px;
+  backdrop-filter: blur(10px);
+}
+
+.alert-flyover {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  color: white;
+  padding: 1.5rem 2rem;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  max-width: 500px;
+  width: 90%;
+}
+
+.heatmap-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.heatmap-legend {
+  margin-top: 1rem;
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.legend-box {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.ward-card {
+  padding: 0.75rem 1rem;
+}
+
+.btn-sound-on {
+  background: #10b981 !important;
+  color: #fff !important;
+}
+
+.btn-sound-off {
+  background: #6b7280 !important;
+  color: #fff !important;
+}
+
+/* Right-side drawer for broadcasting alerts by authority */
+.alert-drawer {
+  position: fixed;
+  top: 96px; /* below navbar */
+  right: 24px;
+  width: 420px;
+  max-width: 92vw;
+  z-index: 1000;
+  background: rgba(10, 26, 51, 0.96); /* dark navy */
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.alert-drawer .card-header {
+  background: transparent;
+  color: #e5e7eb;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.alert-drawer .input,
+.alert-drawer select,
+.alert-drawer textarea {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #e5e7eb !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.alert-drawer .input::placeholder,
+.alert-drawer textarea::placeholder {
+  color: #cbd5e1;
+}

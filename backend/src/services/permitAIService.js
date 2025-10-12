@@ -153,7 +153,8 @@ const validateWithRules = (permitData) => {
   });
 
   // Area validation
-  const areaMatch = permitData.area.match(/(\d+)/);
+  const areaStr = String(permitData.area ?? '');
+  const areaMatch = areaStr.match(/(\d+)/);
   if (areaMatch) {
     const areaSqft = parseInt(areaMatch[0]);
     
@@ -192,7 +193,8 @@ const validateWithRules = (permitData) => {
  * Calculate permit fee based on building type and area
  */
 export const calculatePermitFee = (buildingType, area) => {
-  const areaMatch = area.match(/(\d+)/);
+  const areaStr = String(area ?? '');
+  const areaMatch = areaStr.match(/(\d+)/);
   const areaSqft = areaMatch ? parseInt(areaMatch[0]) : 0;
 
   const baseRates = {

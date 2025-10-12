@@ -1,4 +1,5 @@
 import express from 'express';
+import axios from 'axios';
 import { protect, authorize } from '../middleware/auth.js';
 import WeatherAlert from '../models/WeatherAlert.js';
 import WeatherIssue from '../models/WeatherIssue.js';
@@ -14,8 +15,75 @@ import {
   generateWeatherInsights,
   generateWardRiskAssessment 
 } from '../services/weatherAIService.js';
+import { getLocalBodiesByDistrict, findLocalBody } from '../data/keralaLocalBodies.js';
+ 
+ const router = express.Router();
 
-const router = express.Router();
+/**
+ * @route   GET /api/weather/search
+ * @desc    Search areas using OpenWeatherMap Geocoding API (no API key exposed to frontend)
+ * @access  Public
+ */
+router.get('/search', async (req, res) => {
+  try {
+    const { query, limit = 5 } = req.query;
+    if (!query) {
+      return res.status(400).json({ success: false, message: 'query parameter is required' });
+    }
+
+    const apiKey = process.env.OPENWEATHER_API_KEY || process.env.WEATHER_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ success: false, message: 'OpenWeatherMap API key not configured' });
+    }
+
+    const geoRes = await axios.get('https://api.openweathermap.org/geo/1.0/direct', {
+      params: {
+        q: `${query},IN`,
+        limit: Math.min(parseInt(limit) || 5, 10),
+        appid: apiKey
+      }
+    });
+
+    const results = (geoRes.data || []).map((p) => ({
+      name: p.name,
+      state: p.state,
+      country: p.country,
+      lat: p.lat,
+      lon: p.lon,
+      displayName: [p.name, p.state, p.country].filter(Boolean).join(', ')
+    }));
+
+    res.json({ success: true, count: results.length, data: results });
+  } catch (error) {
+    console.error('Weather search error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to search locations' });
+  }
+});
+
+/**
+ * @route   GET /api/weather/local-bodies
+ * @desc    List Panchayat/Municipality/Corporation for a district (stub data)
+ * @access  Public
+ */
+router.get('/local-bodies', async (req, res) => {
+  try {
+    const { district, search } = req.query;
+    if (!district) {
+      return res.status(400).json({ success: false, message: 'district parameter is required' });
+    }
+    let list = getLocalBodiesByDistrict(district);
+    if (search && String(search).trim()) {
+      const q = String(search).toLowerCase();
+      list = list.filter(lb => lb.name.toLowerCase().includes(q) || lb.type.toLowerCase().includes(q));
+    }
+    // keep only safe fields
+    const data = list.map(lb => ({ code: lb.code, name: lb.name, type: lb.type }));
+    res.json({ success: true, count: data.length, data });
+  } catch (error) {
+    console.error('Local bodies fetch error:', error);
+    res.status(500).json({ success: false, message: 'Failed to fetch local bodies' });
+  }
+});
 
 /**
  * @route   GET /api/weather/live
@@ -145,7 +213,7 @@ router.post('/alerts', protect, authorize('admin', 'officer'), async (req, res) 
  */
 router.get('/alerts', async (req, res) => {
   try {
-    const { ward, severity, limit = 20 } = req.query;
+    const { ward, severity, district, limit = 20 } = req.query;
 
     const query = {
       isActive: true,
@@ -154,6 +222,7 @@ router.get('/alerts', async (req, res) => {
 
     if (ward) query.ward = ward;
     if (severity) query.severity = severity;
+    if (district) query.location = district;
 
     const alerts = await WeatherAlert.find(query)
       .populate('issuedBy', 'name role')
@@ -579,22 +648,81 @@ router.put('/issues/:id', protect, authorize('admin', 'officer'), async (req, re
  */
 router.get('/heatmap', async (req, res) => {
   try {
-    const { location = 'Palakkad' } = req.query;
+    const { location = 'Palakkad', q, localBody } = req.query;
 
-    // Mock ward data with coordinates for Kerala wards
-    // In production, this should come from a database
-    const wardData = [
-      { ward: '1', name: 'Ward 1', lat: 10.7867, lng: 76.6548, rainfall: Math.random() * 100 },
-      { ward: '2', name: 'Ward 2', lat: 10.7900, lng: 76.6600, rainfall: Math.random() * 100 },
-      { ward: '3', name: 'Ward 3', lat: 10.7850, lng: 76.6500, rainfall: Math.random() * 100 },
-      { ward: '4', name: 'Ward 4', lat: 10.7920, lng: 76.6580, rainfall: Math.random() * 100 },
-      { ward: '5', name: 'Ward 5', lat: 10.7880, lng: 76.6520, rainfall: Math.random() * 100 },
-      { ward: '6', name: 'Ward 6', lat: 10.7910, lng: 76.6610, rainfall: Math.random() * 100 },
-      { ward: '7', name: 'Ward 7', lat: 10.7840, lng: 76.6490, rainfall: Math.random() * 100 },
-      { ward: '8', name: 'Ward 8', lat: 10.7930, lng: 76.6620, rainfall: Math.random() * 100 },
-      { ward: '9', name: 'Ward 9', lat: 10.7860, lng: 76.6510, rainfall: Math.random() * 100 },
-      { ward: '10', name: 'Ward 10', lat: 10.7890, lng: 76.6590, rainfall: Math.random() * 100 }
-    ];
+    // Generate mock ward data per district around a center point
+    // In production, replace with actual wards/coordinates from DB
+    const centers = {
+      Thiruvananthapuram: [8.5241, 76.9366],
+      Kollam: [8.8932, 76.6141],
+      Pathanamthitta: [9.2648, 76.7870],
+      Alappuzha: [9.4981, 76.3388],
+      Kottayam: [9.5916, 76.5222],
+      Idukki: [9.8497, 76.9629],
+      Ernakulam: [10.0850, 76.2711],
+      Thrissur: [10.5276, 76.2144],
+      Palakkad: [10.7867, 76.6548],
+      Malappuram: [11.0730, 76.0740],
+      Kozhikode: [11.2588, 75.7804],
+      Wayanad: [11.6854, 76.1320],
+      Kannur: [11.8745, 75.3704],
+      Kasaragod: [12.5000, 74.9896]
+    };
+
+    let wardData = [];
+
+    // If a specific local body is requested, generate wards around its center with its wardCount
+    if (localBody) {
+      const lb = findLocalBody(location, localBody) || findLocalBody(location, String(localBody).toUpperCase());
+      if (!lb) {
+        return res.status(404).json({ success: false, message: 'Local body not found for district' });
+      }
+      const baseLat = lb.center.lat;
+      const baseLng = lb.center.lng;
+      const count = Math.max(5, Math.min(lb.wardCount || 20, 100));
+      wardData = Array.from({ length: count }).map((_, i) => {
+        const angle = (i / count) * Math.PI * 2;
+        const radius = 0.01 + (i % 6) * 0.0025; // tighter cluster
+        const lat = baseLat + Math.sin(angle) * radius + (Math.random() - 0.5) * 0.0015;
+        const lng = baseLng + Math.cos(angle) * radius + (Math.random() - 0.5) * 0.0015;
+        const rainfall = Math.random() * 100;
+        return {
+          ward: String(i + 1),
+          name: `Ward ${i + 1}`,
+          lat,
+          lng,
+          rainfall
+        };
+      });
+    } else {
+      // Fallback: district-level synthetic wards (coarse view)
+      const center = centers[location] || centers['Palakkad'];
+      const [baseLat, baseLng] = center;
+      const wardCount = 20;
+      wardData = Array.from({ length: wardCount }).map((_, i) => {
+        const angle = (i / wardCount) * Math.PI * 2;
+        const radius = 0.02 + (i % 5) * 0.003; // ~2-3km spread
+        const lat = baseLat + Math.sin(angle) * radius + (Math.random() - 0.5) * 0.002;
+        const lng = baseLng + Math.cos(angle) * radius + (Math.random() - 0.5) * 0.002;
+        const rainfall = Math.random() * 100; // mm
+        return {
+          ward: String(i + 1),
+          name: `Ward ${i + 1}`,
+          lat,
+          lng,
+          rainfall
+        };
+      });
+    }
+
+    // Optional simple search by ward number or name contains query
+    if (q && String(q).trim()) {
+      const query = String(q).trim().toLowerCase();
+      wardData = wardData.filter(w =>
+        w.ward.toLowerCase().includes(query) ||
+        w.name.toLowerCase().includes(query)
+      );
+    }
 
     res.json({
       success: true,

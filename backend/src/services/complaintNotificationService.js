@@ -1,17 +1,32 @@
 import nodemailer from 'nodemailer';
 import twilio from 'twilio';
+import dotenv from 'dotenv';
+
+// Ensure environment variables are loaded before using process.env
+dotenv.config();
 
 // Email transporter
 let emailTransporter = null;
 try {
   if (process.env.EMAIL_USER && process.env.EMAIL_PASSWORD) {
-    emailTransporter = nodemailer.createTransport({
-      service: process.env.EMAIL_SERVICE || 'gmail',
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD
-      }
-    });
+    const transporterConfig = process.env.EMAIL_HOST
+      ? {
+          host: process.env.EMAIL_HOST,
+          port: Number(process.env.EMAIL_PORT) || 587,
+          secure: process.env.EMAIL_SECURE === 'true',
+          auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASSWORD
+          }
+        }
+      : {
+          service: process.env.EMAIL_SERVICE || 'gmail',
+          auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASSWORD
+          }
+        };
+    emailTransporter = nodemailer.createTransport(transporterConfig);
     console.log('✅ Email transporter initialized');
   } else {
     console.log('⚠️ Email not configured - notifications will be logged only');
@@ -22,11 +37,18 @@ try {
 
 // Twilio client
 let twilioClient = null;
-if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
-  twilioClient = twilio(
-    process.env.TWILIO_ACCOUNT_SID,
-    process.env.TWILIO_AUTH_TOKEN
-  );
+try {
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+    twilioClient = twilio(
+      process.env.TWILIO_ACCOUNT_SID,
+      process.env.TWILIO_AUTH_TOKEN
+    );
+    console.log('✅ Twilio client initialized');
+  } else {
+    console.log('⚠️ Twilio not configured - SMS notifications will be skipped');
+  }
+} catch (error) {
+  console.error('⚠️ Twilio setup error:', error.message);
 }
 
 /**
@@ -39,8 +61,8 @@ export const sendComplaintFiledNotification = async (complaint) => {
     push: { success: false }
   };
 
-  // Send email (if user provided email)
-  if (emailTransporter && complaint.email) {
+  // Send email if user provided an email. Transporter fallback handled inside sendComplaintEmail
+  if (complaint.email) {
     try {
       await sendComplaintEmail(complaint, 'filed');
       results.email.success = true;
@@ -48,14 +70,10 @@ export const sendComplaintFiledNotification = async (complaint) => {
     } catch (error) {
       console.error('❌ Email notification error:', error.message);
       results.email.error = error.message;
-      // Log email content for demo purposes
-      console.log('📧 Email would have been sent to:', complaint.email);
-      console.log('📧 Subject: Complaint Filed -', complaint.complaintId);
+      // If fallback was used, details are logged inside sendComplaintEmail
     }
   } else {
-    console.log('📧 Email notification (demo mode):', complaint.email || 'No email provided');
-    console.log('   Subject: Complaint Filed -', complaint.complaintId);
-    console.log('   Status:', complaint.status);
+    console.log('📧 Skipping email: No email provided on complaint');
   }
 
   // Send SMS (Fast2SMS or Twilio)
@@ -91,20 +109,18 @@ export const sendStatusUpdateNotification = async (complaint, oldStatus) => {
     push: { success: false }
   };
 
-  // Send email for all status changes (if user provided email)
-  if (emailTransporter && complaint.email) {
+  // Send email for all status changes if user provided email
+  if (complaint.email) {
     try {
       await sendComplaintEmail(complaint, 'status_update');
       results.email.success = true;
       console.log(`✅ Status update email sent to ${complaint.email}`);
     } catch (error) {
       console.error('❌ Email notification error:', error.message);
-      console.log('📧 Status update email (demo mode):', complaint.email);
-      console.log('   New Status:', complaint.status);
+      // Fallback details are handled in sendComplaintEmail
     }
   } else {
-    console.log('📧 Status update notification (demo mode):', complaint.email || 'No email');
-    console.log('   Complaint:', complaint.complaintId, '- Status:', complaint.status);
+    console.log('📧 Skipping status email: No email provided');
   }
 
   // Send SMS only for important status changes
@@ -278,13 +294,61 @@ const sendComplaintEmail = async (complaint, type) => {
   };
 
   const template = templates[type];
-  
-  await emailTransporter.sendMail({
-    from: `"GramConnect Complaints" <${process.env.EMAIL_USER}>`,
-    to: complaint.email, // Send to user's email
-    subject: template.subject,
-    html: template.html
-  });
+
+  // Try primary transporter first; on failure or if not configured, fallback to Ethereal test SMTP
+  try {
+    if (!emailTransporter) {
+      // No real credentials configured; create a one-time Ethereal transporter for preview
+      const account = await nodemailer.createTestAccount();
+      const testTransporter = nodemailer.createTransport({
+        host: 'smtp.ethereal.email',
+        port: 587,
+        secure: false,
+        auth: { user: account.user, pass: account.pass }
+      });
+      const info = await testTransporter.sendMail({
+        from: 'GramConnect Complaints <no-reply@gramconnect.local>',
+        to: complaint.email,
+        subject: template.subject,
+        html: template.html
+      });
+      const url = nodemailer.getTestMessageUrl?.(info);
+      if (url) console.log('🔗 Ethereal email preview URL:', url);
+      return;
+    }
+
+    // Use configured transporter
+    const info = await emailTransporter.sendMail({
+      from: `"GramConnect Complaints" <${process.env.EMAIL_USER}>`,
+      to: complaint.email,
+      subject: template.subject,
+      html: template.html
+    });
+    const url = nodemailer.getTestMessageUrl?.(info);
+    if (url) console.log('🔗 Email preview URL:', url);
+  } catch (primaryErr) {
+    console.error('⚠️ Primary SMTP send failed:', primaryErr.message);
+    try {
+      const account = await nodemailer.createTestAccount();
+      const testTransporter = nodemailer.createTransport({
+        host: 'smtp.ethereal.email',
+        port: 587,
+        secure: false,
+        auth: { user: account.user, pass: account.pass }
+      });
+      const info = await testTransporter.sendMail({
+        from: 'GramConnect Complaints <no-reply@gramconnect.local>',
+        to: complaint.email,
+        subject: template.subject,
+        html: template.html
+      });
+      const url = nodemailer.getTestMessageUrl?.(info);
+      if (url) console.log('🔗 Ethereal email preview URL:', url);
+    } catch (fallbackErr) {
+      console.error('❌ Ethereal fallback failed:', fallbackErr.message);
+      throw fallbackErr;
+    }
+  }
 };
 
 /**

@@ -1,10 +1,19 @@
 import Notification from '../models/Notification.js';
 import nodemailer from 'nodemailer';
 import twilio from 'twilio';
+import dotenv from 'dotenv';
 
-const twilioClient = process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN
-  ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-  : null;
+// Ensure environment variables are loaded before using process.env
+dotenv.config();
+
+let twilioClient = null;
+try {
+  if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
+    twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
+  }
+} catch (error) {
+  console.error('⚠️ Twilio setup error in notificationService:', error.message);
+}
 
 const emailTransporter = nodemailer.createTransport({
   service: process.env.EMAIL_SERVICE || 'gmail',

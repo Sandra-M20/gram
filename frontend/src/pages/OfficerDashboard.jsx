@@ -16,25 +16,64 @@ const OfficerDashboard = () => {
     fetchDashboardData();
   }, []);
 
+  const unwrap = (resp) => {
+    try {
+      const d = resp?.data;
+      if (Array.isArray(d)) return d;
+      if (Array.isArray(d?.data)) return d.data;
+      if (d?.success && Array.isArray(d?.data)) return d.data;
+    } catch (e) {
+      console.error('❌ Unwrap failed:', e);
+    }
+    return [];
+  };
+
   const fetchDashboardData = async () => {
     try {
-      const [complaintsRes, permitsRes] = await Promise.all([
-        api.get('/complaints').catch(() => ({ data: [] })),
-        api.get('/building-permits').catch(() => ({ data: [] }))
+      const token = localStorage.getItem('token');
+      console.log('🔍 Officer Dashboard - Token exists:', !!token);
+      console.log('🔍 Token preview:', token ? token.substring(0, 20) + '...' : 'None');
+
+      const [complaintsRes, permitsRes] = await Promise.allSettled([
+        api.get('/complaints'),
+        api.get('/building-permits')
       ]);
 
-      const complaints = Array.isArray(complaintsRes.data) ? complaintsRes.data : [];
-      const permits = Array.isArray(permitsRes.data) ? permitsRes.data : [];
+      if (complaintsRes.status === 'rejected') {
+        const error = complaintsRes.reason;
+        console.error('❌ Complaints API failed:', error?.response?.data || error?.message);
+        if (error?.response?.status === 401) return;
+      }
+
+      if (permitsRes.status === 'rejected') {
+        const error = permitsRes.reason;
+        console.error('❌ Permits API failed:', error?.response?.data || error?.message);
+        if (error?.response?.status === 401) return;
+      }
+
+      const complaints = complaintsRes.status === 'fulfilled' ? unwrap(complaintsRes.value) : [];
+      const permits = permitsRes.status === 'fulfilled' ? unwrap(permitsRes.value) : [];
+
+      const normalize = (s) => String(s || '').toLowerCase().replace(/\s+/g, '_');
 
       setStats({
-        openComplaints: complaints.filter(c => c.status === 'open' || c.status === 'pending').length,
-        pendingPermits: permits.filter(p => p.status === 'submitted' || p.status === 'under_review').length,
-        scheduledPickups: 12 // Mock data
+        openComplaints: complaints.filter(c =>
+          ['pending', 'in_progress'].includes(normalize(c.status))
+        ).length,
+        pendingPermits: permits.filter(p =>
+          ['submitted', 'under_review'].includes(normalize(p.status))
+        ).length,
+        scheduledPickups: 12
       });
 
       setRecentComplaints(complaints.slice(0, 5));
       setRecentPermits(permits.slice(0, 5));
+
+      if (complaintsRes.status === 'rejected' && permitsRes.status === 'rejected') {
+        toast.error('Failed to load dashboard data');
+      }
     } catch (error) {
+      console.error('💥 Dashboard fetch error:', error);
       toast.error('Failed to load dashboard data');
     } finally {
       setLoading(false);
@@ -56,6 +95,7 @@ const OfficerDashboard = () => {
         <p>Manage complaints, permits, and waste collection</p>
       </div>
 
+      {/* Summary cards */}
       <div className="grid grid-3 mb-4">
         <div className="card" style={{ borderLeft: '4px solid #dc3545' }}>
           <div className="flex-between">
@@ -100,7 +140,9 @@ const OfficerDashboard = () => {
         </div>
       </div>
 
+      {/* Complaints and Permits */}
       <div className="grid grid-2 mb-4">
+        {/* Complaints */}
         <div className="card">
           <h3 className="card-header">Recent Complaints</h3>
           {recentComplaints.length === 0 ? (
@@ -110,21 +152,29 @@ const OfficerDashboard = () => {
           ) : (
             <div>
               {recentComplaints.map((complaint) => (
-                <div key={complaint._id} style={{ 
-                  padding: '1rem', 
-                  borderBottom: '1px solid var(--border-color)',
-                  transition: 'background 0.2s'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-light)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                <div
+                  key={complaint._id}
+                  style={{
+                    padding: '1rem',
+                    borderBottom: '1px solid var(--border-color)',
+                    transition: 'background 0.2s'
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-light)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div className="flex-between mb-1">
                     <strong style={{ color: 'var(--primary-blue)' }}>{complaint.title}</strong>
-                    <span className={`badge ${
-                      complaint.status === 'open' ? 'danger' :
-                      complaint.status === 'in_progress' ? 'warning' :
-                      complaint.status === 'resolved' ? 'success' : 'secondary'
-                    }`}>
+                    <span
+                      className={`badge ${
+                        complaint.status === 'open'
+                          ? 'danger'
+                          : complaint.status === 'in_progress'
+                          ? 'warning'
+                          : complaint.status === 'resolved'
+                          ? 'success'
+                          : 'secondary'
+                      }`}
+                    >
                       {complaint.status.replace('_', ' ')}
                     </span>
                   </div>
@@ -137,6 +187,7 @@ const OfficerDashboard = () => {
           )}
         </div>
 
+        {/* Permits */}
         <div className="card">
           <h3 className="card-header">Recent Permit Applications</h3>
           {recentPermits.length === 0 ? (
@@ -146,28 +197,37 @@ const OfficerDashboard = () => {
           ) : (
             <div>
               {recentPermits.map((permit) => (
-                <div key={permit._id} style={{ 
-                  padding: '1rem', 
-                  borderBottom: '1px solid var(--border-color)',
-                  transition: 'background 0.2s'
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-light)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                <div
+                  key={permit._id}
+                  style={{
+                    padding: '1rem',
+                    borderBottom: '1px solid var(--border-color)',
+                    transition: 'background 0.2s'
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-light)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div className="flex-between mb-1">
                     <strong style={{ color: 'var(--primary-blue)' }}>
-                      {permit.address.substring(0, 40)}...
+                      {permit.address?.substring(0, 40) || 'No address'}...
                     </strong>
-                    <span className={`badge ${
-                      permit.status === 'submitted' ? 'primary' :
-                      permit.status === 'under_review' ? 'warning' :
-                      permit.status === 'approved' ? 'success' : 'danger'
-                    }`}>
+                    <span
+                      className={`badge ${
+                        permit.status === 'submitted'
+                          ? 'primary'
+                          : permit.status === 'under_review'
+                          ? 'warning'
+                          : permit.status === 'approved'
+                          ? 'success'
+                          : 'danger'
+                      }`}
+                    >
                       {permit.status.replace('_', ' ')}
                     </span>
                   </div>
                   <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                    {permit.ward || 'No ward'} • {new Date(permit.createdAt).toLocaleDateString()}
+                    {permit.ward || 'No ward'} •{' '}
+                    {new Date(permit.createdAt).toLocaleDateString()}
                   </div>
                 </div>
               ))}
@@ -176,18 +236,13 @@ const OfficerDashboard = () => {
         </div>
       </div>
 
+      {/* Quick Actions */}
       <div className="card">
         <h3 className="card-header">Quick Actions</h3>
         <div className="grid grid-3">
-          <button className="btn danger">
-            📝 View All Complaints
-          </button>
-          <button className="btn warning">
-            🏗️ Review Permits
-          </button>
-          <button className="btn success">
-            ♻️ Manage Waste Collection
-          </button>
+          <button className="btn danger">📝 View All Complaints</button>
+          <button className="btn warning">🏗️ Review Permits</button>
+          <button className="btn success">♻️ Manage Waste Collection</button>
         </div>
       </div>
     </div>

@@ -6,11 +6,14 @@ let socket = null;
 
 export const initSocket = (userId) => {
   if (!socket) {
+    console.log('🔌 Initializing Socket.IO connection to:', SOCKET_URL);
     socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionDelay: 1000,
+      timeout: 20000,
+      forceNew: true
     });
 
     socket.on('connect', () => {

@@ -38,15 +38,10 @@ const buildingPermitSchema = new mongoose.Schema(
       type: String,
       required: true
     },
-    documents: [{
-      name: String,
-      path: String,
-      type: String,
-      uploadedAt: {
-        type: Date,
-        default: Date.now
-      }
-    }],
+    documents: {
+      type: [mongoose.Schema.Types.Mixed],
+      default: []
+    },
     location: {
       address: String,
       coordinates: {

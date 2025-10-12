@@ -37,7 +37,7 @@ function App() {
 
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <div style={{ minHeight: '100vh' }}>
           <Routes>
           <Route path="/login" element={<Login />} />

@@ -12,6 +12,7 @@ import WeatherIssueReport from '../components/WeatherIssueReport';
 import weatherSounds from '../utils/weatherSounds';
 import { getWeatherAnimation, alertAnimations } from '../utils/weatherAnimations';
 import 'leaflet/dist/leaflet.css';
+import './WeatherAlerts.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
@@ -25,6 +26,8 @@ const WeatherAlerts = () => {
   const [loading, setLoading] = useState(true);
   const [location, setLocation] = useState('Palakkad');
   const [ward, setWard] = useState('');
+  const [heatmapQuery, setHeatmapQuery] = useState('');
+  const [mapCenter, setMapCenter] = useState([10.7867, 76.6548]);
   const [showAlertForm, setShowAlertForm] = useState(false);
   const [socket, setSocket] = useState(null);
   const [showAnimation, setShowAnimation] = useState(false);
@@ -74,6 +77,47 @@ const WeatherAlerts = () => {
     fetchAllData();
   }, [location, ward]);
 
+  // Debounce heatmap search (only when map is visible)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (showHeatmap) fetchHeatmapData();
+    }, 300);
+    return () => clearTimeout(t);
+  }, [heatmapQuery, showHeatmap]);
+
+  // Auto center map when district changes (Kerala districts)
+  useEffect(() => {
+    const centers = {
+      Thiruvananthapuram: [8.5241, 76.9366],
+      Kollam: [8.8932, 76.6141],
+      Pathanamthitta: [9.2648, 76.7870],
+      Alappuzha: [9.4981, 76.3388],
+      Kottayam: [9.5916, 76.5222],
+      Idukki: [9.8497, 76.9629],
+      Ernakulam: [10.0850, 76.2711],
+      Thrissur: [10.5276, 76.2144],
+      Palakkad: [10.7867, 76.6548],
+      Malappuram: [11.0730, 76.0740],
+      Kozhikode: [11.2588, 75.7804],
+      Wayanad: [11.6854, 76.1320],
+      Kannur: [11.8745, 75.3704],
+      Kasaragod: [12.5000, 74.9896]
+    };
+    if (centers[location]) setMapCenter(centers[location]);
+  }, [location]);
+
+  // Refresh ward data when district changes
+  useEffect(() => {
+    fetchHeatmapData();
+  }, [location]);
+
+  // Ensure heatmap data exists when user opens the map
+  useEffect(() => {
+    if (showHeatmap && heatmapData.length === 0) {
+      fetchHeatmapData();
+    }
+  }, [showHeatmap]);
+
   const fetchAllData = async () => {
     setLoading(true);
     try {
@@ -83,7 +127,6 @@ const WeatherAlerts = () => {
         fetchAlerts(),
         fetchInsights(),
         fetchHistory(),
-        fetchHeatmapData(),
         fetchWeatherIssues()
       ]);
     } catch (error) {
@@ -95,7 +138,7 @@ const WeatherAlerts = () => {
 
   const fetchWeather = async () => {
     try {
-      const response = await axios.get(`${API_URL}/weather/live?location=${location}`);
+      const response = await axios.get(`${API_URL}/weather/live?location=${location}`, { timeout: 10000 });
       setWeather(response.data.data);
     } catch (error) {
       console.error('Error fetching weather:', error);
@@ -105,7 +148,7 @@ const WeatherAlerts = () => {
 
   const fetchForecast = async () => {
     try {
-      const response = await axios.get(`${API_URL}/weather/forecast?location=${location}`);
+      const response = await axios.get(`${API_URL}/weather/forecast?location=${location}`, { timeout: 10000 });
       setForecast(response.data.data);
     } catch (error) {
       console.error('Error fetching forecast:', error);
@@ -116,8 +159,7 @@ const WeatherAlerts = () => {
     try {
       const params = new URLSearchParams();
       if (ward) params.append('ward', ward);
-      
-      const response = await axios.get(`${API_URL}/weather/alerts?${params}`);
+      const response = await axios.get(`${API_URL}/weather/alerts?${params}`, { timeout: 10000 });
       setAlerts(response.data.data);
     } catch (error) {
       console.error('Error fetching alerts:', error);
@@ -128,8 +170,7 @@ const WeatherAlerts = () => {
     try {
       const params = new URLSearchParams({ location });
       if (ward) params.append('ward', ward);
-      
-      const response = await axios.get(`${API_URL}/weather/insights?${params}`);
+      const response = await axios.get(`${API_URL}/weather/insights?${params}`, { timeout: 10000 });
       setInsights(response.data.data);
     } catch (error) {
       console.error('Error fetching insights:', error);
@@ -140,8 +181,7 @@ const WeatherAlerts = () => {
     try {
       const params = new URLSearchParams({ location, period: '7days' });
       if (ward) params.append('ward', ward);
-      
-      const response = await axios.get(`${API_URL}/weather/history?${params}`);
+      const response = await axios.get(`${API_URL}/weather/history?${params}`, { timeout: 10000 });
       setHistory(response.data.data);
     } catch (error) {
       console.error('Error fetching history:', error);
@@ -150,7 +190,9 @@ const WeatherAlerts = () => {
 
   const fetchHeatmapData = async () => {
     try {
-      const response = await axios.get(`${API_URL}/weather/heatmap?location=${location}`);
+      const params = new URLSearchParams({ location });
+      if (heatmapQuery) params.append('q', heatmapQuery);
+      const response = await axios.get(`${API_URL}/weather/heatmap?${params.toString()}`, { timeout: 10000 });
       setHeatmapData(response.data.data);
     } catch (error) {
       console.error('Error fetching heatmap:', error);
@@ -161,8 +203,7 @@ const WeatherAlerts = () => {
     try {
       const params = new URLSearchParams();
       if (ward) params.append('ward', ward);
-      
-      const response = await axios.get(`${API_URL}/weather/issues?${params}`);
+      const response = await axios.get(`${API_URL}/weather/issues?${params}`, { timeout: 10000 });
       setWeatherIssues(response.data.data);
     } catch (error) {
       console.error('Error fetching issues:', error);
@@ -306,7 +347,7 @@ const WeatherAlerts = () => {
   }
 
   return (
-    <div className="page-container" style={{ background: 'linear-gradient(to bottom, #e0f2fe 0%, #ffffff 100%)' }}>
+    <div className="page-container weather-page">
       {/* Alert Animation */}
       <AnimatePresence>
         {showAnimation && animationAlert && (
@@ -314,20 +355,8 @@ const WeatherAlerts = () => {
             initial={{ y: -100, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -100, opacity: 0 }}
-            style={{
-              position: 'fixed',
-              top: '80px',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              zIndex: 9999,
-              background: getSeverityColor(animationAlert.severity),
-              color: 'white',
-              padding: '1.5rem 2rem',
-              borderRadius: '12px',
-              boxShadow: '0 10px 40px rgba(0,0,0,0.3)',
-              maxWidth: '500px',
-              width: '90%'
-            }}
+            className="alert-flyover"
+            style={{ background: getSeverityColor(animationAlert.severity) }}
           >
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>
               {animationAlert.severity === 'severe' ? '⚡' : '🌧️'}
@@ -348,14 +377,10 @@ const WeatherAlerts = () => {
             <p>Real-time weather updates and disaster alerts for Kerala</p>
           </div>
           
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div className="action-buttons">
             <button
-              className="btn btn-secondary"
+              className={`btn ${soundEnabled ? 'btn-sound-on' : 'btn-sound-off'}`}
               onClick={toggleSound}
-              style={{ 
-                background: soundEnabled ? '#10b981' : '#6b7280',
-                color: 'white'
-              }}
             >
               {soundEnabled ? '🔊 Sound On' : '🔇 Sound Off'}
             </button>
@@ -374,25 +399,33 @@ const WeatherAlerts = () => {
                 className="btn btn-primary"
                 onClick={() => setShowAlertForm(!showAlertForm)}
               >
-                {showAlertForm ? '✕ Cancel' : '+ Issue Alert'}
+                {showAlertForm ? '✕ Cancel' : '📢 Broadcast Alert'}
               </button>
             )}
           </div>
         </div>
 
         {/* Location Selector */}
-        <div className="flex" style={{ gap: '1rem', marginTop: '1rem' }}>
+        <div className="location-controls">
           <select
             value={location}
             onChange={(e) => setLocation(e.target.value)}
-            className="input"
-            style={{ maxWidth: '200px' }}
+            className="input select-district"
           >
-            <option value="Palakkad">Palakkad</option>
+            <option value="Thiruvananthapuram">Thiruvananthapuram</option>
+            <option value="Kollam">Kollam</option>
+            <option value="Pathanamthitta">Pathanamthitta</option>
+            <option value="Alappuzha">Alappuzha</option>
+            <option value="Kottayam">Kottayam</option>
+            <option value="Idukki">Idukki</option>
+            <option value="Ernakulam">Ernakulam</option>
             <option value="Thrissur">Thrissur</option>
+            <option value="Palakkad">Palakkad</option>
             <option value="Malappuram">Malappuram</option>
             <option value="Kozhikode">Kozhikode</option>
-            <option value="Kochi">Kochi</option>
+            <option value="Wayanad">Wayanad</option>
+            <option value="Kannur">Kannur</option>
+            <option value="Kasaragod">Kasaragod</option>
           </select>
           
           <input
@@ -400,8 +433,7 @@ const WeatherAlerts = () => {
             placeholder="Ward (optional)"
             value={ward}
             onChange={(e) => setWard(e.target.value)}
-            className="input"
-            style={{ maxWidth: '150px' }}
+            className="input input-ward"
           />
         </div>
       </div>
@@ -409,12 +441,15 @@ const WeatherAlerts = () => {
       {/* Alert Form (Admin/Officer) */}
       {showAlertForm && (user?.role === 'admin' || user?.role === 'officer') && (
         <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="card mb-3"
-          style={{ background: 'white' }}
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 40 }}
+          className="card alert-drawer"
         >
-          <h3 className="card-header">🚨 Issue New Weather Alert</h3>
+          <div className="flex-between" style={{ alignItems: 'center' }}>
+            <h3 className="card-header" style={{ margin: 0 }}>🚨 Issue New Weather Alert</h3>
+            <button className="btn btn-secondary" onClick={() => setShowAlertForm(false)}>✕</button>
+          </div>
           <form onSubmit={handleCreateAlert}>
             <div className="grid grid-2" style={{ gap: '1rem' }}>
               <div>
@@ -526,12 +561,7 @@ const WeatherAlerts = () => {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="card mb-3"
-          style={{
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            color: 'white',
-            border: 'none'
-          }}
+          className="card mb-3 live-card"
         >
           <div className="flex-between">
             <div>
@@ -557,15 +587,7 @@ const WeatherAlerts = () => {
               { label: 'Wind Speed', value: `${weather.windSpeed} m/s`, icon: '💨' },
               { label: 'Rain Chance', value: `${weather.rainfallChance}%`, icon: '☔' }
             ].map((item, idx) => (
-              <div
-                key={idx}
-                style={{
-                  background: 'rgba(255,255,255,0.2)',
-                  padding: '1rem',
-                  borderRadius: '12px',
-                  backdropFilter: 'blur(10px)'
-                }}
-              >
+              <div key={idx} className="stat">
                 <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>{item.icon}</div>
                 <div style={{ opacity: 0.9, fontSize: '0.85rem', marginBottom: '0.25rem' }}>
                   {item.label}
@@ -648,6 +670,36 @@ const WeatherAlerts = () => {
                     {rec}
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+          {/* Ward-wise details list */}
+          {heatmapData.length > 0 && (
+            <div className="mt-2">
+              <div className="flex-between" style={{ marginBottom: '0.5rem' }}>
+                <strong>Wards in {location}</strong>
+                <span style={{ color: '#6b7280' }}>{heatmapData.length} results</span>
+              </div>
+              <div className="grid" style={{ gap: '0.75rem' }}>
+                {heatmapData.map((w, idx) => {
+                  const status = w.rainfall > 80 ? 'Severe' : w.rainfall > 60 ? 'High' : w.rainfall > 40 ? 'Medium' : w.rainfall > 20 ? 'Low' : 'Normal';
+                  const badge = status === 'Severe' ? 'danger' : status === 'High' ? 'danger' : status === 'Medium' ? 'warning' : 'success';
+                  return (
+                    <div key={`${w.ward}-${idx}`} className="card ward-card">
+                      <div className="flex-between">
+                        <div style={{ fontWeight: 600 }}>Ward {w.ward} • {w.name}</div>
+                        <span className={`badge ${badge}`}>{status}</span>
+                      </div>
+                      <div style={{ marginTop: '0.5rem', color: '#374151' }}>
+                        🌧️ Rainfall: {w.rainfall.toFixed(1)} mm
+                      </div>
+                      <div className="flex" style={{ gap: '0.5rem', marginTop: '0.5rem' }}>
+                        <button className="btn btn-sm outline" onClick={() => setWard(w.ward)}>Filter by this ward</button>
+                        <button className="btn btn-sm" onClick={() => setMapCenter([w.lat, w.lng])}>Center on map</button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -845,7 +897,7 @@ const WeatherAlerts = () => {
           className="card mt-3"
           style={{ background: 'white' }}
         >
-          <div className="flex-between mb-2">
+          <div className="flex-between heatmap-header mb-2">
             <h3 style={{ margin: 0 }}>🗺️ Ward-Level Rainfall Intensity</h3>
             <button
               className="btn btn-secondary"
@@ -853,30 +905,38 @@ const WeatherAlerts = () => {
             >
               {showHeatmap ? 'Hide Map' : 'Show Map'}
             </button>
+            <input
+              type="text"
+              placeholder="Search ward (e.g., 5 or Ward 5)"
+              value={heatmapQuery}
+              onChange={(e) => setHeatmapQuery(e.target.value)}
+              className="input"
+              style={{ maxWidth: '220px' }}
+            />
           </div>
           
           {showHeatmap && (
             <div>
-              <WeatherHeatmap heatmapData={heatmapData} />
-              <div style={{ marginTop: '1rem', display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+              <WeatherHeatmap heatmapData={heatmapData} center={mapCenter} />
+              <div className="heatmap-legend">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '20px', height: '20px', background: '#10b981', borderRadius: '4px' }}></div>
+                  <div className="legend-box" style={{ background: '#10b981' }}></div>
                   <span style={{ fontSize: '0.9rem' }}>0-20mm</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '20px', height: '20px', background: '#3b82f6', borderRadius: '4px' }}></div>
+                  <div className="legend-box" style={{ background: '#3b82f6' }}></div>
                   <span style={{ fontSize: '0.9rem' }}>20-40mm</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '20px', height: '20px', background: '#f59e0b', borderRadius: '4px' }}></div>
+                  <div className="legend-box" style={{ background: '#f59e0b' }}></div>
                   <span style={{ fontSize: '0.9rem' }}>40-60mm</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '20px', height: '20px', background: '#f97316', borderRadius: '4px' }}></div>
+                  <div className="legend-box" style={{ background: '#f97316' }}></div>
                   <span style={{ fontSize: '0.9rem' }}>60-80mm</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <div style={{ width: '20px', height: '20px', background: '#ef4444', borderRadius: '4px' }}></div>
+                  <div className="legend-box" style={{ background: '#ef4444' }}></div>
                   <span style={{ fontSize: '0.9rem' }}>&gt;80mm</span>
                 </div>
               </div>

@@ -19,11 +19,14 @@ const EmployerDashboard = () => {
   const fetchDashboardData = async () => {
     try {
       const { data } = await api.get('/jobs');
-      const myJobs = Array.isArray(data) ? data : [];
+      // Support both array response and wrapped { success, data } shape
+      const payload = Array.isArray(data?.data) ? data.data : data;
+      const myJobs = Array.isArray(payload) ? payload : [];
       
       setStats({
         totalJobs: myJobs.length,
-        activeJobs: myJobs.filter(j => j.status === 'active').length,
+        // Normalize status casing (backend uses 'Active')
+        activeJobs: myJobs.filter(j => String(j?.status || '').toLowerCase() === 'active').length,
         totalApplications: 0
       });
 

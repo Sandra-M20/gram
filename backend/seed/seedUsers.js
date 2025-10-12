@@ -10,10 +10,10 @@ dotenv.config();
     await connectDB();
 
     const users = [
-      { name: 'Admin User', phone: '9000000001', password: 'Admin@123', role: 'admin' },
-      { name: 'Officer Kumar', phone: '9000000002', password: 'Officer@123', role: 'officer' },
-      { name: 'Citizen Maya', phone: '9000000003', password: 'Citizen@123', role: 'citizen' },
-      { name: 'Employer Nair', phone: '9000000004', password: 'Employer@123', role: 'employer' },
+      { name: 'Admin User', phone: '9000000001', email: 'admin@example.com', password: 'Admin@123', role: 'admin' },
+      { name: 'Officer Kumar', phone: '9000000002', email: 'officer@example.com', password: 'Officer@123', role: 'officer' },
+      { name: 'Citizen Maya', phone: '9000000003', email: 'citizen@example.com', password: 'Citizen@123', role: 'citizen' },
+      { name: 'Employer Nair', phone: '9000000004', email: 'employer@example.com', password: 'Employer@123', role: 'employer' },
     ];
 
     await User.deleteMany({ phone: { $in: users.map(u => u.phone) } });

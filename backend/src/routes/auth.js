@@ -1,164 +1,161 @@
-import { Router } from 'express';
+// backend/src/routes/auth.js
+import express from 'express';
+import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import { auth } from '../middleware/auth.js';
-import { sendOTP, verifyOTP } from '../services/otpService.js';
+import { connectDB } from '../config/db.js'; // ✅ fixed path (no extra src)
+import dotenv from 'dotenv';
 
-const router = Router();
+dotenv.config();
 
-const signToken = (user) =>
-  jwt.sign({ id: user._id, name: user.name, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+const router = express.Router();
 
-// POST /api/auth/send-otp
-router.post('/send-otp', async (req, res) => {
-  try {
-    const { identifier, type, purpose = 'registration' } = req.body;
-    
-    if (!identifier || !type) {
-      return res.status(400).json({ message: 'Identifier and type required' });
-    }
-
-    // Check if user exists for login
-    if (purpose === 'login') {
-      const user = await User.findOne({ 
-        $or: [{ phone: identifier }, { email: identifier }] 
-      });
-      if (!user) {
-        return res.status(400).json({ message: 'User not found' });
-      }
-    }
-
-    const result = await sendOTP(identifier, type, purpose);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to send OTP', error: error.message });
-  }
-});
-
-// POST /api/auth/verify-otp
-router.post('/verify-otp', async (req, res) => {
-  try {
-    const { identifier, otp, purpose = 'registration' } = req.body;
-    
-    if (!identifier || !otp) {
-      return res.status(400).json({ message: 'Identifier and OTP required' });
-    }
-
-    const result = await verifyOTP(identifier, otp, purpose);
-    res.json(result);
-  } catch (error) {
-    res.status(500).json({ message: 'OTP verification failed', error: error.message });
-  }
-});
-
-// POST /api/auth/register
+/**
+ * @route   POST /api/auth/register
+ * @desc    Register new user
+ * @access  Public
+ */
 router.post('/register', async (req, res) => {
   try {
-    const { name, phone, email, password, role, otpVerified } = req.body;
-    
-    console.log('🔵 Registration attempt:', { name, phone, email, role });
-    
-    // Check if OTP was verified (optional but recommended)
-    if (process.env.REQUIRE_OTP_VERIFICATION === 'true' && !otpVerified) {
-      return res.status(400).json({ message: 'Please verify OTP first' });
+    const { name, phone, email, password, role } = req.body;
+
+    // Basic validation
+    if (!name || !phone || !email || !password) {
+      return res.status(400).json({ message: 'Please fill in all required fields' });
     }
 
-    // Build query conditions
-    const conditions = [{ phone }];
-    if (email) {
-      conditions.push({ email });
+    // Check for existing user
+    const existing = await User.findOne({ phone });
+    if (existing) {
+      return res.status(400).json({ message: 'User already exists with this phone number' });
     }
-    
-    const exists = await User.findOne({ $or: conditions });
-    console.log('🔍 User exists check:', exists ? `Yes - ${exists.name} (${exists.phone})` : 'No');
-    
-    if (exists) {
-      console.log('❌ Registration blocked - user exists');
-      return res.status(400).json({ message: 'Phone or email already registered' });
-    }
-    
-    const user = await User.create({ name, phone, email, password, role: role || 'citizen' });
-    console.log('✅ User created:', user.name, user.phone);
-    const token = signToken(user);
-    res.json({ token, user: { id: user._id, name: user.name, role: user.role, email: user.email } });
-  } catch (e) {
-    console.error('❌ Registration error:', e);
-    res.status(500).json({ message: e.message });
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const user = await User.create({
+      name,
+      phone,
+      email,
+      password: hashedPassword,
+      role: role || 'citizen',
+    });
+
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET || 'supersecretkey',
+      { expiresIn: '7d' }
+    );
+
+    res.status(201).json({
+      success: true,
+      message: 'User registered successfully',
+      user: {
+        id: user._id,
+        name: user.name,
+        role: user.role,
+        phone: user.phone,
+      },
+      token,
+    });
+  } catch (error) {
+    console.error('Registration error:', error);
+    res.status(500).json({ message: 'Server error during registration' });
   }
 });
 
-// POST /api/auth/login
+/**
+ * @route   POST /api/auth/login
+ * @desc    Login user (by phone or email + password)
+ * @access  Public
+ */
 router.post('/login', async (req, res) => {
   try {
-    console.log('🔵 Login request received');
-    console.log('   Headers:', req.headers);
-    console.log('   Body:', req.body);
-    console.log('   Body type:', typeof req.body);
-    
-    const { phone, password, otpVerified } = req.body;
-    console.log('🔵 Login attempt:', { 
-      phone, 
-      phoneType: typeof phone,
-      password: password ? '***' : undefined,
-      passwordLength: password?.length,
-      passwordType: typeof password
-    });
-    
-    if (!phone || !password) {
-      console.log('❌ Missing phone or password');
-      return res.status(400).json({ message: 'Phone and password are required' });
+    const { phone, email, password } = req.body;
+
+    if ((!phone && !email) || !password) {
+      return res.status(400).json({ message: 'Please provide phone/email and password' });
     }
-    
-    const user = await User.findOne({ phone });
+
+    // Find user
+    const user = await User.findOne({
+      $or: [{ phone }, { email }],
+    });
+
     if (!user) {
-      console.log('❌ User not found:', phone);
       return res.status(400).json({ message: 'Invalid credentials' });
     }
-    
-    console.log('✅ User found:', { name: user.name, role: user.role });
-    const ok = await user.comparePassword(password);
-    console.log('🔐 Password comparison result:', ok);
-    
-    if (!ok) {
-      console.log('❌ Password mismatch for user:', phone);
+
+    // Compare passwords
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
-    
-    const token = signToken(user);
-    console.log('✅ Login successful:', { name: user.name, role: user.role });
-    res.json({ token, user: { id: user._id, name: user.name, role: user.role, email: user.email } });
-  } catch (e) {
-    console.error('❌ Login error:', e);
-    res.status(500).json({ message: e.message });
-  }
-});
 
-// GET /api/auth/profile
-router.get('/profile', auth, async (req, res) => {
-  const user = await User.findById(req.user._id).select('-password');
-  res.json(user);
-});
+    // Generate token
+    const token = jwt.sign(
+      { id: user._id, role: user.role },
+      process.env.JWT_SECRET || 'supersecretkey',
+      { expiresIn: '7d' }
+    );
 
-// DEBUG: Test endpoint
-router.get('/debug/test', (req, res) => {
-  res.json({ message: 'Auth API is working!', timestamp: new Date() });
-});
-
-// DEBUG: Check user exists (REMOVE IN PRODUCTION)
-router.get('/debug/user/:phone', async (req, res) => {
-  try {
-    const user = await User.findOne({ phone: req.params.phone });
-    if (!user) return res.json({ exists: false });
-    res.json({ 
-      exists: true, 
-      name: user.name, 
-      role: user.role,
-      passwordLength: user.password.length,
-      passwordStartsWith: user.password.substring(0, 7)
+    res.json({
+      success: true,
+      message: 'Login successful',
+      user: {
+        id: user._id,
+        name: user.name,
+        role: user.role,
+        phone: user.phone,
+        email: user.email,
+      },
+      token,
     });
-  } catch (e) {
-    res.status(500).json({ message: e.message });
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ message: 'Server error during login' });
   }
+});
+
+/**
+ * @route   GET /api/auth/profile
+ * @desc    Get user profile
+ * @access  Private (Token required)
+ */
+router.get('/profile', async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'No token provided' });
+    }
+
+    const token = authHeader.split(' ')[1];
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecretkey');
+    const user = await User.findById(decoded.id).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.json({ success: true, user });
+  } catch (error) {
+    console.error('Profile fetch error:', error);
+    res.status(401).json({ message: 'Invalid or expired token' });
+  }
+});
+
+/**
+ * @route   GET /api/auth/test
+ * @desc    Check server connection
+ * @access  Public
+ */
+router.get('/test', (req, res) => {
+  res.json({
+    message: '✅ Auth route is working fine!',
+    timestamp: new Date(),
+  });
 });
 
 export default router;
