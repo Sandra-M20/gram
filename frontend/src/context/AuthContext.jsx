@@ -20,10 +20,18 @@ export const AuthProvider = ({ children }) => {
       try {
         const token = localStorage.getItem('token');
         const storedUser = localStorage.getItem('user');
-        
+
         if (token && storedUser && storedUser !== 'undefined') {
           const parsedUser = JSON.parse(storedUser);
-          setUser(parsedUser);
+
+          // Validate user data structure
+          if (parsedUser && parsedUser.name && parsedUser.role) {
+            setUser(parsedUser);
+          } else {
+            console.warn('Invalid user data in localStorage, clearing...');
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+          }
         }
       } catch (error) {
         console.error('Error loading auth:', error);
@@ -33,21 +41,37 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
       }
     };
-    
+
     initAuth();
   }, []);
 
   const login = async (phone, password) => {
     try {
       console.log('Attempting login with phone:', phone);
-      const { data } = await api.post('/auth/login', { phone, password });
-      console.log('Login successful:', data);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-      setUser(data.user);
-      return data.user;
+      const response = await api.post('/auth/login', { phone, password });
+      console.log('Login successful:', response.data);
+
+      // Validate user data structure
+      if (!response.data || !response.data.user) {
+        throw new Error('Invalid response: missing user data');
+      }
+
+      const user = response.data.user;
+
+      // Ensure required properties exist
+      if (!user.name || !user.role) {
+        throw new Error('Invalid user data: missing required properties');
+      }
+
+      localStorage.setItem('token', response.data.token);
+      localStorage.setItem('user', JSON.stringify(user));
+      setUser(user);
+      return user;
     } catch (error) {
       console.error('Login error:', error.response?.data || error.message);
+      // Clear any corrupted data
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
       throw error;
     }
   };

@@ -26,7 +26,7 @@ const Login = () => {
       const user = await login(phone, password);
       console.log('User logged in:', user);
       
-      if (!user || !user.name) {
+      if (!user || !user.name || !user.role) {
         throw new Error('Invalid user data received from server');
       }
       

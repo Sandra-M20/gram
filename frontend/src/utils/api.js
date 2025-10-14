@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: '/api', // Use Vite proxy instead of direct backend URL
   headers: {
     'Content-Type': 'application/json'
   }
@@ -14,7 +14,8 @@ api.interceptors.request.use(
       method: config.method,
       url: config.url,
       baseURL: config.baseURL,
-      data: config.data
+      data: config.data,
+      headers: config.headers
     });
     // If sending FormData, let the browser set the Content-Type with proper boundary
     if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
@@ -48,7 +49,8 @@ api.interceptors.response.use(
       status: error.response?.status,
       data: error.response?.data,
       message: error.message,
-      url: error.config?.url
+      url: error.config?.url,
+      requestData: error.config?.data
     });
     if (error.response?.status === 401) {
       console.log('🔄 Token expired or invalid, redirecting to login...');

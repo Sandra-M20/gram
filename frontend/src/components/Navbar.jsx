@@ -7,7 +7,7 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  if (!user) return null;
+  if (!user || !user.name || !user.role) return null;
 
   const handleLogout = () => {
     logout();
@@ -91,8 +91,8 @@ const Navbar = () => {
         </div>
 
         <div className="navbar-user">
-          <span className="user-name">{user.name}</span>
-          <span className="user-role">{user.role}</span>
+          <span className="user-name">{user.name || 'User'}</span>
+          <span className="user-role">{user.role || 'Unknown'}</span>
           <button onClick={handleLogout} className="btn btn-sm">
             <span style={{ position: 'relative', zIndex: 1 }}>
               <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '6px', verticalAlign: 'middle' }}>

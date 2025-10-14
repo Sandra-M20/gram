@@ -34,10 +34,16 @@ const OfficerDashboard = () => {
       console.log('🔍 Officer Dashboard - Token exists:', !!token);
       console.log('🔍 Token preview:', token ? token.substring(0, 20) + '...' : 'None');
 
+      console.log('🚀 Starting dashboard data fetch...');
       const [complaintsRes, permitsRes] = await Promise.allSettled([
         api.get('/complaints'),
         api.get('/building-permits')
       ]);
+
+      console.log('📊 API Results:', {
+        complaints: complaintsRes.status,
+        permits: permitsRes.status
+      });
 
       if (complaintsRes.status === 'rejected') {
         const error = complaintsRes.reason;
@@ -54,6 +60,13 @@ const OfficerDashboard = () => {
       const complaints = complaintsRes.status === 'fulfilled' ? unwrap(complaintsRes.value) : [];
       const permits = permitsRes.status === 'fulfilled' ? unwrap(permitsRes.value) : [];
 
+      console.log('📋 Processed data:', {
+        complaintsCount: complaints.length,
+        permitsCount: permits.length,
+        complaintsSample: complaints.slice(0, 2),
+        permitsSample: permits.slice(0, 2)
+      });
+
       const normalize = (s) => String(s || '').toLowerCase().replace(/\s+/g, '_');
 
       setStats({
@@ -69,6 +82,8 @@ const OfficerDashboard = () => {
       setRecentComplaints(complaints.slice(0, 5));
       setRecentPermits(permits.slice(0, 5));
 
+      console.log('✅ Dashboard data loaded successfully');
+
       if (complaintsRes.status === 'rejected' && permitsRes.status === 'rejected') {
         toast.error('Failed to load dashboard data');
       }
@@ -76,6 +91,7 @@ const OfficerDashboard = () => {
       console.error('💥 Dashboard fetch error:', error);
       toast.error('Failed to load dashboard data');
     } finally {
+      console.log('🏁 Setting loading to false');
       setLoading(false);
     }
   };
